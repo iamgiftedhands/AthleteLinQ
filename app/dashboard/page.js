@@ -3,11 +3,12 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "../../lib/supabase";
+import "../m3.css";
 
 const ROLE_INTRO = {
   athlete: "Complete your profile, then upload highlight videos so coaches and scouts can see you play.",
-  coach: "Complete your profile. Athlete verification tools arrive in the next release.",
-  academy: "Complete your academy profile. Roster management arrives in the next release.",
+  coach: "Verify the athletes you train so scouts know their details can be trusted.",
+  academy: "Complete your academy profile and add your players to your official roster.",
   scout: "Browse the discovery feed to find verified grassroots talent across every sport.",
 };
 
@@ -40,6 +41,11 @@ export default function Dashboard() {
     </div></div>
   );
 
+  const isCoach = profile.role === "coach";
+  const isAcademy = profile.role === "academy";
+  const isAthlete = profile.role === "athlete";
+  const isScout = profile.role === "scout";
+
   return (
     <div className="container" style={{ maxWidth: 640 }}>
       <div className="card">
@@ -53,13 +59,38 @@ export default function Dashboard() {
         </div>
         <h1 style={{ marginTop: 10 }}>Hi, {profile.full_name}</h1>
         <p className="sub">{ROLE_INTRO[profile.role]}</p>
-        {profile.role === "athlete" && (
+
+        {isCoach && !profile.is_approved && (
+          <div className="pending-note">
+            <strong>Your coach account is pending approval.</strong>
+            The AthleteLinQ team confirms every coach before their verifications
+            count, so that a LinQ badge always means something.
+          </div>
+        )}
+
+        {isAthlete && (
           <Link href="/videos"><button className="btn">My videos</button></Link>
         )}
-        {(profile.role === "scout" || profile.role === "coach") && (
-          <Link href="/athletes"><button className="btn">Discover athletes</button></Link>
+
+        {isCoach && profile.is_approved && (
+          <Link href="/verify"><button className="btn">Verify athletes</button></Link>
         )}
-        <Link href="/profile/edit"><button className={profile.role === "athlete" ? "btn btn-secondary" : "btn"}>Edit my profile</button></Link>
+
+        {isAcademy && (
+          <Link href="/roster"><button className="btn">My roster</button></Link>
+        )}
+
+        {(isScout || isCoach) && (
+          <Link href="/athletes">
+            <button className={isCoach && profile.is_approved ? "btn btn-secondary" : "btn"}>
+              Discover athletes
+            </button>
+          </Link>
+        )}
+
+        <Link href="/profile/edit">
+          <button className="btn btn-secondary">Edit my profile</button>
+        </Link>
         <button className="btn btn-secondary" onClick={signOut}>Sign out</button>
       </div>
     </div>

@@ -1,7 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
+import Link from "next/link";
 import { supabase } from "../../../lib/supabase";
+import "../../m3.css";
 
 function ageFrom(dob) {
   if (!dob) return null;
@@ -13,7 +15,8 @@ export default function AthleteProfile() {
   const [profile, setProfile] = useState(null);
   const [athlete, setAthlete] = useState(null);
   const [videos, setVideos] = useState([]);
-  const [verifCount, setVerifCount] = useState(0);
+  const [vouchers, setVouchers] = useState([]);
+  const [club, setClub] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -26,14 +29,24 @@ export default function AthleteProfile() {
       if (!p || p.role !== "athlete") { setLoading(false); return; }
       setProfile(p);
 
-      const [{ data: a }, { data: v }, { count }] = await Promise.all([
+      const [{ data: a }, { data: v }, { data: ver }, { data: rm }] = await Promise.all([
         supabase.from("athletes").select("*").eq("profile_id", id).single(),
         supabase.from("videos").select("*").eq("athlete_id", id).eq("status", "ready").order("created_at", { ascending: false }),
-        supabase.from("verifications").select("id", { count: "exact", head: true }).eq("athlete_id", id),
+        supabase
+          .from("verifications")
+          .select("created_at, coach_id, profiles!verifications_coach_id_fkey(full_name)")
+          .eq("athlete_id", id)
+          .order("created_at", { ascending: true }),
+        supabase
+          .from("roster_members")
+          .select("academy_id, academies(club_name)")
+          .eq("athlete_id", id)
+          .maybeSingle(),
       ]);
       setAthlete(a);
       setVideos(v || []);
-      setVerifCount(count || 0);
+      setVouchers(ver || []);
+      setClub(rm || null);
       setLoading(false);
     }
     load();
@@ -77,14 +90,27 @@ export default function AthleteProfile() {
               ) : (
                 <span className="registered-chip">Registered — Level 1</span>
               )}
-              {verifCount > 0 && (
-                <span className="card-meta muted" style={{ marginLeft: 8 }}>
-                  Vouched for by {verifCount} coach{verifCount > 1 ? "es" : ""}
-                </span>
-              )}
             </div>
+            {club?.academy_id && (
+              <Link href={`/academies/${club.academy_id}`} className="roster-tag">
+                Plays for {club.academies?.club_name || "an academy"}
+              </Link>
+            )}
           </div>
         </div>
+
+        {vouchers.length > 0 && (
+          <div className="vouch-list">
+            Verified by {vouchers.length} coach{vouchers.length > 1 ? "es" : ""}:
+            {vouchers.map((v) => (
+              <span key={v.coach_id}>
+                • {v.profiles?.full_name || "A coach"} —{" "}
+                {new Date(v.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+              </span>
+            ))}
+          </div>
+        )}
+
         {athlete?.bio && <p style={{ marginTop: 16 }}>{athlete.bio}</p>}
       </div>
 
