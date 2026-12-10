@@ -17,8 +17,11 @@ export default function RootLayout({ children }) {
             </Link>
             <div className="nav-links">
               <Link href="/athletes">Discover</Link>
-              <Link href="/login" className="nav-hide-sm">Sign in</Link>
-              <Link href="/signup" className="nav-cta">Join free</Link>
+              <Link href="/login">Sign in</Link>
+              <Link href="/signup" className="nav-cta">
+                <span className="cta-long">Join free</span>
+                <span className="cta-short">Join</span>
+              </Link>
             </div>
           </div>
         </nav>
@@ -34,7 +37,7 @@ export default function RootLayout({ children }) {
             <div>
               <Link href="/athletes">Discover</Link>
               <Link href="/signup">Join</Link>
-              <Link href="/login" className="nav-hide-sm">Sign in</Link>
+              <Link href="/login">Sign in</Link>
             </div>
           </div>
         </footer>
