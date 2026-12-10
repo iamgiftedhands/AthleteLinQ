@@ -56,67 +56,86 @@ export default function AthleteProfile() {
     return supabase.storage.from("videos").getPublicUrl(path).data.publicUrl;
   }
 
-  if (loading) return <div className="container"><div className="card">Loading...</div></div>;
+  if (loading) return <div className="container"><div className="card">Loading…</div></div>;
   if (!profile) return (
     <div className="container"><div className="card">
       <h1>Athlete not found</h1>
-      <p className="sub">This profile does not exist or is not an athlete account.</p>
+      <p className="sub">This profile does not exist, or it is not an athlete account.</p>
+      <Link href="/athletes"><button className="btn">Back to discover</button></Link>
     </div></div>
   );
 
   const age = ageFrom(athlete?.date_of_birth);
   const level = athlete?.trust_level || 1;
+  const facts = [
+    athlete?.sport && ["Sport", athlete.sport],
+    athlete?.position && ["Position", athlete.position],
+    age !== null && ["Age", `${age} years`],
+    profile.state && ["Based in", profile.state],
+  ].filter(Boolean);
 
   return (
-    <div className="container" style={{ maxWidth: 680 }}>
-      <div className="card">
+    <div className="container" style={{ maxWidth: 780 }}>
+      <div className="card" style={{ marginTop: 32 }}>
         <div className="profile-head">
           {profile.photo_url ? (
             <img src={profile.photo_url} alt={profile.full_name} className="avatar-lg" />
           ) : (
             <div className="avatar-lg avatar-empty">{profile.full_name.charAt(0).toUpperCase()}</div>
           )}
-          <div>
-            <h1 style={{ marginBottom: 4 }}>{profile.full_name}</h1>
-            <div className="card-meta">
-              {[athlete?.sport, athlete?.position].filter(Boolean).join(" · ") || "Sport not set"}
-            </div>
-            <div className="card-meta muted">
-              {[age !== null ? `${age} yrs` : null, profile.state].filter(Boolean).join(" · ")}
-            </div>
-            <div style={{ marginTop: 8 }}>
+          <div style={{ flex: 1, minWidth: 220 }}>
+            <h1 style={{ fontSize: 30, marginBottom: 8 }}>{profile.full_name}</h1>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
               {level >= 2 ? (
-                <span className="verified-chip">✓ LinQ Verified — Level {level}</span>
+                <span className="verified-chip">✓ LinQ Verified, level {level}</span>
               ) : (
-                <span className="registered-chip">Registered — Level 1</span>
+                <span className="registered-chip">Registered, level 1</span>
+              )}
+              {club?.academy_id && (
+                <Link href={`/academies/${club.academy_id}`} className="roster-tag">
+                  Plays for {club.academies?.club_name || "an academy"}
+                </Link>
               )}
             </div>
-            {club?.academy_id && (
-              <Link href={`/academies/${club.academy_id}`} className="roster-tag">
-                Plays for {club.academies?.club_name || "an academy"}
-              </Link>
-            )}
           </div>
         </div>
 
-        {vouchers.length > 0 && (
+        {facts.length > 0 && (
+          <dl className="fact-row">
+            {facts.map(([k, v]) => (
+              <div key={k}>
+                <dt>{k}</dt>
+                <dd>{v}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+
+        {athlete?.bio && <p className="bio">{athlete.bio}</p>}
+
+        {vouchers.length > 0 ? (
           <div className="vouch-list">
-            Verified by {vouchers.length} coach{vouchers.length > 1 ? "es" : ""}:
+            <strong>
+              Verified by {vouchers.length} coach{vouchers.length > 1 ? "es" : ""}
+            </strong>
             {vouchers.map((v) => (
               <span key={v.coach_id}>
-                • {v.profiles?.full_name || "A coach"} —{" "}
+                {v.profiles?.full_name || "A coach"} on{" "}
                 {new Date(v.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
               </span>
             ))}
           </div>
+        ) : (
+          <div className="vouch-list">
+            <strong>Not yet verified</strong>
+            <span>No coach has vouched for this athlete on AthleteLinQ.</span>
+          </div>
         )}
-
-        {athlete?.bio && <p style={{ marginTop: 16 }}>{athlete.bio}</p>}
       </div>
 
       <h2 className="section-title">Highlights</h2>
       {videos.length === 0 && (
-        <div className="card"><p className="sub" style={{ marginBottom: 0 }}>No videos uploaded yet.</p></div>
+        <div className="empty-state">No videos uploaded yet.</div>
       )}
       {videos.map((v) => (
         <div className="card" key={v.id}>
